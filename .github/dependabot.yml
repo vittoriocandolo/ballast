@@ -1,0 +1,29 @@
+# Weekly, grouped, and never a release younger than a week. Every update goes through CI like any other change.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+  # Only uv.lock, which CI and the release build from: the ranges in pyproject.toml are what users install against.
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    versioning-strategy: lockfile-only
+    groups:
+      python:
+        patterns: ["*"]
+    ignore:
+      # mdformat-dollarmath supports mdformat 0.7 only: mdformat 1.0, and mdformat-frontmatter 2.2, which needs it, wait
+      - dependency-name: mdformat
+        versions: [">=0.8"]
+      - dependency-name: mdformat-frontmatter
+        versions: [">=2.2"]
