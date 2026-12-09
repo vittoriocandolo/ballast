@@ -1,11 +1,20 @@
-# Dependabot's pull requests merge themselves: auto-merge is turned on for each, so it is squashed into main once the
-# checks main requires have passed, and one that fails waits.
+# Dependabot's pull requests of patch and minor releases merge themselves: auto-merge is turned on for each, so it is
+# squashed into main once the checks main requires have passed, and one that fails waits. A major release (of any
+# dependency in a group), or an update whose kind is not known, waits to be read.
 name: Dependabot
 
 on:
   pull_request:
 
 permissions: {}
+
+# a newer push to a pull request's branch cancels the run for the one before
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MERGED: '["version-update:semver-patch", "version-update:semver-minor"]' # the kinds that merge themselves
 
 jobs:
   auto-merge:
@@ -17,7 +26,10 @@ jobs:
       contents: write # to merge
       pull-requests: write # to turn on auto-merge
     steps:
-      - run: gh pr merge --auto --squash "$PR"
+      - id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - if: contains(fromJSON(env.MERGED), steps.metadata.outputs.update-type)
+        run: gh pr merge --auto --squash "$PR"
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.html_url }}
