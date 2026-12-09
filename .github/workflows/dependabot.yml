@@ -1,0 +1,23 @@
+# Dependabot's pull requests merge themselves: auto-merge is turned on for each, so it is squashed into main once the
+# checks main requires have passed, and one that fails waits.
+name: Dependabot
+
+on:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  auto-merge:
+    name: auto-merge
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # to merge
+      pull-requests: write # to turn on auto-merge
+    steps:
+      - run: gh pr merge --auto --squash "$PR"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
