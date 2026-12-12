@@ -38,7 +38,6 @@ from .patch import (
     TONE_HZ,
     Patch,
     PatchError,
-    click_reach,
     edit,
     stretch,
 )
@@ -52,7 +51,6 @@ DROP = SPEED = TONE = 0.5  # octaves either way
 LENGTH = 0.4  # octaves either way
 BRIGHT = 1.0  # octaves either way
 CLICK_DB = DRIVE_DB = 4.0  # dB either way
-CLICK_RANGE = (-60.0, 24.0)  # the click's level, dB, as [attack] takes it
 
 
 def draws(seed: int, number: int) -> dict[str, float]:
@@ -62,23 +60,40 @@ def draws(seed: int, number: int) -> dict[str, float]:
     return {move: 2.0 * word * 2.0**-53 - 1.0 for move, word in zip(MOVES, words, strict=True)}
 
 
-def _inside(x: float, lo: float, hi: float, digits: int, fits: Callable[[float], bool]) -> float:
-    """Return x within lo … hi, rounded to `digits` decimals, and stepped back inside if the rounding left `fits`.
+def _inside(x: float, bounds: tuple[float, float], digits: int, home: float, fits: Callable[[float], bool]) -> float:
+    """Return x within the bounds, rounded to `digits` decimals, and stepped back toward `home` until it `fits`.
 
-    The bounds come from dividing a limit, so their rounding can land a hair outside it; `fits` checks the value as the
-    patch itself will.
+    The bounds come from dividing a limit, so their rounding can land a hair outside it, and a kit's hits reach further
+    than the patch: `fits` checks the value as the patch itself will. `home`, the patch's own value, always fits: the
+    steps end there at the latest.
     """
     step = 10.0**-digits
-    x = round(min(max(x, lo), hi), digits)
+    x = round(min(max(x, bounds[0]), bounds[1]), digits)
     while not fits(x):
-        x = round(x - step if 2 * x > lo + hi else x + step, digits)
+        if abs(x - home) <= step:
+            return home
+        x = round(x - step if x > home else x + step, digits)
     return x
 
 
 def _factor(u: float, octaves: float, top: float, fits: Callable[[float], bool]) -> float:
     """Return 2^(u · octaves), at most `top`, rounded to 3 decimals, within what `fits`."""
     factor: float = 2.0 ** (u * octaves)
-    return _inside(factor, 0.0, top, 3, fits)
+    return _inside(factor, (0.0, top), 3, 1.0, fits)
+
+
+def _holds(p: Patch, make: Callable[[], Patch]) -> bool:
+    """Return whether the patch `make` builds from p is one, every hit its [play] strikes included: always, without it.
+
+    A move keeps within its own field's limits; a kit's softest and hardest hits reach further, past other limits.
+    """
+    if p.play is None:
+        return True
+    try:
+        make()
+    except PatchError:
+        return False
+    return True
 
 
 def vary(p: Patch, seed: int, number: int) -> tuple[Patch, list[str]]:
@@ -87,11 +102,25 @@ def vary(p: Patch, seed: int, number: int) -> tuple[Patch, list[str]]:
     b, a, done = p.body, p.attack, []
     ratio = b.pitch[0][1]
     lo, hi = BODY_HZ[0] / b.tune_hz, BODY_HZ[1] / b.tune_hz
-    first = _inside(ratio * 2.0 ** (DROP * u["drop"]), lo, hi, 3, lambda r: BODY_HZ[0] <= b.tune_hz * r <= BODY_HZ[1])
+    first = _inside(
+        ratio * 2.0 ** (DROP * u["drop"]),
+        (lo, hi),
+        3,
+        ratio,
+        lambda r: (
+            BODY_HZ[0] <= b.tune_hz * r <= BODY_HZ[1]
+            and _holds(p, lambda: edit(p, "body.pitch", ((0.0, r), *b.pitch[1:])))
+        ),
+    )
     p = edit(p, "body.pitch", ((0.0, first), *b.pitch[1:]))
     done.append(f"drop ×{first / ratio:.3g}")
     end = b.pitch[-1][0]
-    speed = _factor(u["speed"], SPEED, MAX_BODY_MS / end, lambda f: round(f * end, 3) <= MAX_BODY_MS)
+    speed = _factor(
+        u["speed"],
+        SPEED,
+        MAX_BODY_MS / end,
+        lambda f: round(f * end, 3) <= MAX_BODY_MS and _holds(p, lambda: stretch(p, "body.pitch", f)),
+    )
     p = stretch(p, "body.pitch", speed)
     done.append(f"speed ×{speed:g}")
     peak = next(ms for ms, g in b.amp if g == 1.0)
@@ -100,29 +129,31 @@ def vary(p: Patch, seed: int, number: int) -> tuple[Patch, list[str]]:
         u["length"],
         LENGTH,
         (MAX_BODY_MS - peak) / span,
-        lambda f: round(peak + f * span, 3) <= MAX_BODY_MS,
+        lambda f: round(peak + f * span, 3) <= MAX_BODY_MS and _holds(p, lambda: stretch(p, "body.amp", f)),
     )
     p = stretch(p, "body.amp", length)
     done.append(f"length ×{length:g}")
     if math.isfinite(a.level_db):
-        # within the click's range at every hit [play] makes of the patch, its softest and its hardest
-        low, high = click_reach(p)
         level = _inside(
             a.level_db + CLICK_DB * u["click"],
-            CLICK_RANGE[0] - low,
-            CLICK_RANGE[1] - high,
+            (-60.0, 24.0),
             1,
-            lambda v: round(v + low, 3) >= CLICK_RANGE[0] and round(v + high, 3) <= CLICK_RANGE[1],
+            a.level_db,
+            lambda v: _holds(p, lambda: edit(p, "attack.level_db", v)),
         )
         p = edit(p, "attack.level_db", level)
         done.append(f"click {level - a.level_db:+.1f} dB")
     reach = max(r for _, r in a.pitch), min(r for _, r in a.pitch)  # the tone's highest and lowest ratios
     tone = _inside(
         a.tone_hz * 2.0 ** (TONE * u["tone"]),
-        TONE_HZ[0] / reach[1],
-        TONE_HZ[1] / reach[0],
+        (TONE_HZ[0] / reach[1], TONE_HZ[1] / reach[0]),
         0,
-        lambda f: TONE_HZ[0] <= f * reach[1] and f * reach[0] <= TONE_HZ[1],
+        a.tone_hz,
+        lambda f: (
+            TONE_HZ[0] <= f * reach[1]
+            and f * reach[0] <= TONE_HZ[1]
+            and _holds(p, lambda: edit(p, "attack.tone_hz", f))
+        ),
     )
     p = edit(p, "attack.tone_hz", tone)
     done.append(f"tone ×{tone / a.tone_hz:.3g}")

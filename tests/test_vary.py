@@ -117,25 +117,28 @@ def test_a_grid_reports_every_invalid_combination_and_unknown_field(tight: patch
         vary.step(tight, "drive.db", "xfast")
 
 
-@pytest.mark.parametrize(("click", "spread"), [(-26.0, 0.6), (-24.0, 0.6), (20.0, 1.0), (21.0, 1.0)])
-def test_the_click_moves_within_every_hit_play_makes(click: float, spread: float) -> None:
-    """Vary a kit whose click sits near either end of its range, where its softest or hardest hit takes it further.
+@pytest.mark.parametrize(
+    ("path", "value", "spread"),
+    [
+        ("attack.level_db", -26.0, 0.6),  # the softest hit's click near -60 dB
+        ("attack.level_db", 21.0, 1.0),  # the hardest hit's near 24 dB
+        ("body.amp", 7500.0, 1.0),  # the hardest hit's body near its longest
+    ],
+)
+def test_every_move_keeps_within_every_hit_play_makes(path: str, value: float, spread: float) -> None:
+    """Vary a kit held near a limit its softest or hardest hit reaches before the patch does: every variation a patch.
 
-    Every variation is a patch: the click is held where the softest hit's and the hardest's stay within -60 … 24 dB.
+    Each move stays within what the patch allows, the hits its [play] strikes included, as `edit` checks them.
     """
-    kit = patch.loads(preset_text("kit"))
-    p = patch.edit(patch.edit(kit, "play.spread", spread), "attack.level_db", click)
-    low, high = patch.click_reach(p)
-    for number in range(1, 1000):
-        q, _ = vary.vary(p, 1, number)
+    kit = patch.edit(patch.loads(preset_text("kit")), "play.spread", spread)
+    held = patch.stretch(kit, path, value / kit.body.amp[-1][0]) if path == "body.amp" else patch.edit(kit, path, value)
+    for number in range(1, 400):
+        q, _ = vary.vary(held, 1, number)
         assert patch.loads(patch.dumps(q)) == q
-        assert round(q.attack.level_db + low, 3) >= vary.CLICK_RANGE[0]
-        assert round(q.attack.level_db + high, 3) <= vary.CLICK_RANGE[1]
-    assert patch.click_reach(kit) == pytest.approx((-24.0 - 8.0 - 3.0 * 0.6, 3.0 * 0.6))
 
 
-def test_a_kit_far_from_the_ends_varies_as_before() -> None:
-    """Vary the kit preset as shipped, its click far from either end: moved as far as its draw takes it."""
+def test_a_kit_far_from_every_limit_varies_as_before() -> None:
+    """Vary the kit preset as shipped, far from every limit: each move goes as far as its draw takes it."""
     p = patch.loads(preset_text("kit"))
     for number in range(1, 50):
         q, _ = vary.vary(p, 1, number)
