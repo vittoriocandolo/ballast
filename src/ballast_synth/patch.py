@@ -885,6 +885,24 @@ def _stretched(pairs: Knots, factor: float, anchor_ms: float) -> Knots:
 LEVEL_DB, DROP, LENGTH, CLICK_DB = 1.0, 0.04, 0.04, 2.0  # how far a repeat moves, at a spread of 1
 
 
+def _moved_by(play: Play, x: float, level: float, click: float) -> tuple[float, float]:
+    """Return how far a hit at strength x moves every level and the click's, in dB, by its level and click draws."""
+    soft, spread = 1.0 - x, play.spread
+    db = play.soft_db * soft + LEVEL_DB * spread * level
+    return db, db + play.soft_click_db * soft + CLICK_DB * spread * click
+
+
+def click_reach(p: Patch) -> tuple[float, float]:
+    """Return how far [play] moves the click's level at its softest hit and its hardest, in dB; 0 and 0 without it.
+
+    The softest hit is struck with every draw at its lowest, the hardest with every draw at its highest. A click at v
+    holds every hit when v plus each, rounded to 3 decimals as a hit rounds it, is within the click's range.
+    """
+    if p.play is None:
+        return 0.0, 0.0
+    return _moved_by(p.play, 0.0, -1.0, -1.0)[1], _moved_by(p.play, 1.0, 1.0, 1.0)[1]
+
+
 def struck(p: Patch, x: float, seed: int, moves: tuple[float, float, float, float]) -> Patch:
     """Return the hit at strength x with a repeat's seed and its four moves, each in [-1, 1]: one hit, no [play].
 
@@ -895,8 +913,7 @@ def struck(p: Patch, x: float, seed: int, moves: tuple[float, float, float, floa
     play = cast("Play", p.play)
     level, drop, length, click = moves
     soft, spread = 1.0 - x, play.spread
-    db = play.soft_db * soft + LEVEL_DB * spread * level
-    click_db = db + play.soft_click_db * soft + CLICK_DB * spread * click
+    db, click_db = _moved_by(play, x, level, click)
     keep = (1 - (1 - play.soft_drop) * soft) * (1 + DROP * spread * drop)
     factor = round(1 + LENGTH * spread * length, 6)
 

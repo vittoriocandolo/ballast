@@ -30,7 +30,18 @@ import itertools
 import math
 from typing import TYPE_CHECKING
 
-from .patch import BODY_HZ, CURVES, MAX_BODY_MS, SECTIONS, TONE_HZ, Patch, PatchError, edit, stretch
+from .patch import (
+    BODY_HZ,
+    CURVES,
+    MAX_BODY_MS,
+    SECTIONS,
+    TONE_HZ,
+    Patch,
+    PatchError,
+    click_reach,
+    edit,
+    stretch,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -41,6 +52,7 @@ DROP = SPEED = TONE = 0.5  # octaves either way
 LENGTH = 0.4  # octaves either way
 BRIGHT = 1.0  # octaves either way
 CLICK_DB = DRIVE_DB = 4.0  # dB either way
+CLICK_RANGE = (-60.0, 24.0)  # the click's level, dB, as [attack] takes it
 
 
 def draws(seed: int, number: int) -> dict[str, float]:
@@ -93,7 +105,15 @@ def vary(p: Patch, seed: int, number: int) -> tuple[Patch, list[str]]:
     p = stretch(p, "body.amp", length)
     done.append(f"length ×{length:g}")
     if math.isfinite(a.level_db):
-        level = round(min(max(a.level_db + CLICK_DB * u["click"], -60.0), 24.0), 1)
+        # within the click's range at every hit [play] makes of the patch, its softest and its hardest
+        low, high = click_reach(p)
+        level = _inside(
+            a.level_db + CLICK_DB * u["click"],
+            CLICK_RANGE[0] - low,
+            CLICK_RANGE[1] - high,
+            1,
+            lambda v: round(v + low, 3) >= CLICK_RANGE[0] and round(v + high, 3) <= CLICK_RANGE[1],
+        )
         p = edit(p, "attack.level_db", level)
         done.append(f"click {level - a.level_db:+.1f} dB")
     reach = max(r for _, r in a.pitch), min(r for _, r in a.pitch)  # the tone's highest and lowest ratios

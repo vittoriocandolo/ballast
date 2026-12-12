@@ -80,10 +80,10 @@ patches near yours, to audition and keep. Each makes seven bounded moves, drawn 
 | drive | the drive | ± 4 dB |
 | bright | the body's brightness, when it has any | × 2^±1 |
 
-Each move stays within what the patch allows, and the tuning, the levels of the body, the sub and the transient, and the
-output stay as they were. The same seed gives the same variations on every computer and in every version of Ballast, and
-each line printed says what moved, such as `drop ×1.08, speed ×1.01, length ×1.222, …`. `ballast pack` renders the
-folder.
+Each move stays within what the patch allows, the hits its `[play]` makes included, and the tuning, the levels of the
+body, the sub and the transient, and the output stay as they were. The same seed gives the same variations on every
+computer and in every version of Ballast, and each line printed says what moved, such as
+`drop ×1.08, speed ×1.01, length ×1.222, …`. `ballast pack` renders the folder.
 
 With `--along`, `vary` sets fields along axes instead, and writes every combination, the first axis outermost:
 

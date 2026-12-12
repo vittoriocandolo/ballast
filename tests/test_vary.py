@@ -115,3 +115,29 @@ def test_a_grid_reports_every_invalid_combination_and_unknown_field(tight: patch
         vary.step(tight, "body.nope", "1")
     with pytest.raises(patch.PatchError, match=r"drive\.db: 'xfast' is not a factor such as x1\.5"):
         vary.step(tight, "drive.db", "xfast")
+
+
+@pytest.mark.parametrize(("click", "spread"), [(-26.0, 0.6), (-24.0, 0.6), (20.0, 1.0), (21.0, 1.0)])
+def test_the_click_moves_within_every_hit_play_makes(click: float, spread: float) -> None:
+    """Vary a kit whose click sits near either end of its range, where its softest or hardest hit takes it further.
+
+    Every variation is a patch: the click is held where the softest hit's and the hardest's stay within -60 … 24 dB.
+    """
+    kit = patch.loads(preset_text("kit"))
+    p = patch.edit(patch.edit(kit, "play.spread", spread), "attack.level_db", click)
+    low, high = patch.click_reach(p)
+    for number in range(1, 1000):
+        q, _ = vary.vary(p, 1, number)
+        assert patch.loads(patch.dumps(q)) == q
+        assert round(q.attack.level_db + low, 3) >= vary.CLICK_RANGE[0]
+        assert round(q.attack.level_db + high, 3) <= vary.CLICK_RANGE[1]
+    assert patch.click_reach(kit) == pytest.approx((-24.0 - 8.0 - 3.0 * 0.6, 3.0 * 0.6))
+
+
+def test_a_kit_far_from_the_ends_varies_as_before() -> None:
+    """Vary the kit preset as shipped, its click far from either end: moved as far as its draw takes it."""
+    p = patch.loads(preset_text("kit"))
+    for number in range(1, 50):
+        q, _ = vary.vary(p, 1, number)
+        want = round(min(max(p.attack.level_db + vary.CLICK_DB * vary.draws(1, number)["click"], -60.0), 24.0), 1)
+        assert q.attack.level_db == want
