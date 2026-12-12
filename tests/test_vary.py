@@ -115,3 +115,32 @@ def test_a_grid_reports_every_invalid_combination_and_unknown_field(tight: patch
         vary.step(tight, "body.nope", "1")
     with pytest.raises(patch.PatchError, match=r"drive\.db: 'xfast' is not a factor such as x1\.5"):
         vary.step(tight, "drive.db", "xfast")
+
+
+@pytest.mark.parametrize(
+    ("path", "value", "spread"),
+    [
+        ("attack.level_db", -26.0, 0.6),  # the softest hit's click near -60 dB
+        ("attack.level_db", 21.0, 1.0),  # the hardest hit's near 24 dB
+        ("body.amp", 7500.0, 1.0),  # the hardest hit's body near its longest
+    ],
+)
+def test_every_move_keeps_within_every_hit_play_makes(path: str, value: float, spread: float) -> None:
+    """Vary a kit held near a limit its softest or hardest hit reaches before the patch does: every variation a patch.
+
+    Each move stays within what the patch allows, the hits its [play] strikes included, as `edit` checks them.
+    """
+    kit = patch.edit(patch.loads(preset_text("kit")), "play.spread", spread)
+    held = patch.stretch(kit, path, value / kit.body.amp[-1][0]) if path == "body.amp" else patch.edit(kit, path, value)
+    for number in range(1, 400):
+        q, _ = vary.vary(held, 1, number)
+        assert patch.loads(patch.dumps(q)) == q
+
+
+def test_a_kit_far_from_every_limit_varies_as_before() -> None:
+    """Vary the kit preset as shipped, far from every limit: each move goes as far as its draw takes it."""
+    p = patch.loads(preset_text("kit"))
+    for number in range(1, 50):
+        q, _ = vary.vary(p, 1, number)
+        want = round(min(max(p.attack.level_db + vary.CLICK_DB * vary.draws(1, number)["click"], -60.0), 24.0), 1)
+        assert q.attack.level_db == want
