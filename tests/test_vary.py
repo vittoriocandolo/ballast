@@ -109,6 +109,11 @@ def test_a_grid_reports_every_invalid_combination_and_unknown_field(tight: patch
         "drive.db 60, body.h2 0.1: drive.db: 60 is outside 0 … 48",
         "drive.db 60, body.h2 0.9: drive.db: 60 is outside 0 … 48",
     ]
+    with pytest.raises(patch.PatchError) as caught:
+        vary.grid(tight, [("body.amp", ["x1", "x0", "x-1", "xnan"])])
+    assert caught.value.problems == [
+        f"body.amp {step}: the factor must be a positive number" for step in ("x0", "x-1", "xnan")
+    ]
     with pytest.raises(patch.PatchError, match="only a number or a curve can be multiplied"):
         vary.step(tight, "body.phase_ref", "x2")
     with pytest.raises(patch.PatchError, match=r"body\.nope: no such field"):
