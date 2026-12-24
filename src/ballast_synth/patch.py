@@ -861,8 +861,7 @@ def stretch(p: Patch, curve: str, factor: float, anchor_ms: float | None = None)
         msg = f"unknown curve {curve!r}; expected one of {', '.join(CURVES)}"
         raise ValueError(msg)
     if not (math.isfinite(factor) and factor > 0):
-        msg = "the factor must be a positive number"
-        raise ValueError(msg)
+        raise PatchError(["the factor must be a positive number"])
     section, name = curve.split(".")
     part = getattr(p, section)
     if part is None:
