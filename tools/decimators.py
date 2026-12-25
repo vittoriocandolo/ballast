@@ -3,7 +3,7 @@
 
 """Design the frozen decimators, check them against their specification, and write them as data.
 
-    uv run python tools/decimators.py
+    uv run python -m tools.decimators
 
 Ballast never designs a filter while it renders: each family's decimator ships as data, checked against its SHA-256, so
 the sound cannot drift with SciPy. This script records how they were made. Each one is a Kaiser-window linear-phase

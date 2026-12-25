@@ -1,4 +1,4 @@
-# CodeQL over the Python and the workflows, on every push and pull request and weekly: code paths a review did not see.
+# CodeQL over the Python and the workflows, on every pull request, on main and weekly: code paths a review did not see.
 name: CodeQL
 
 on:

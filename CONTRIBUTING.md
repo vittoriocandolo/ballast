@@ -57,7 +57,7 @@ uv run --group fuzz python fuzz/wav.py -max_total_time=120
   is not an improvement.
 - **Renders stay bit for bit the same.** On one platform with the same NumPy and SciPy, a change to any rendered sample
   changes the sound of existing patches. It needs a reason, a changelog entry, a new version and new references
-  (`uv run python tools/references.py --force`). Across platforms and library versions, samples may differ by rounding,
+  (`uv run python -m tools.references --force`). Across platforms and library versions, samples may differ by rounding,
   which is no change: the references allow a millionth of full scale.
 - **Patches have no defaults.** A new field means a new schema version, and older schemas keep rendering exactly as
   before.
@@ -79,25 +79,24 @@ The figures in `docs/figures`, the sounds in `docs/audio` and the preset gallery
 the code:
 
 ```
-uv run python docs/build.py          # write them
-uv run python docs/build.py --check  # list what is out of date, and fail if any is
+uv run python -m docs.build          # write them
+uv run python -m docs.build --check  # list what is out of date, and fail if any is
 ```
 
 CI runs the check. Commit them with the change that alters them, and keep the documentation in `docs/` and the README
 true to the code. The tests check that every link in the documentation leads somewhere, that every figure and sound is
-shown, and that the patch reference's example is the tight preset as it ships.
+shown, and that the patch reference's example is the tight preset as it ships. On PyPI the README's links point into the
+repository at the release's tag (`hatch_build.py`).
 
 ## Frozen filters
 
-The decimators ship as data in `src/ballast_synth/data`, checked by SHA-256. `uv run python tools/decimators.py` shows
+The decimators ship as data in `src/ballast_synth/data`, checked by SHA-256. `uv run python -m tools.decimators` shows
 how they were designed, and whether a design with the current SciPy still matches them. `--force` replaces them, which
 changes every render.
 
 ## Releasing
 
-1. Set the version in `pyproject.toml` and `src/ballast_synth/__init__.py`; a test checks that they agree. The build
-   points the README's links on PyPI at the repository at the release's tag (see `hatch_build.py`), so the page shows
-   the documentation of that very release.
+1. Set the version in `pyproject.toml` and `src/ballast_synth/__init__.py`; a test checks that they agree.
 2. Move the changelog's entries under the new version, with the date.
 3. Tag the commit `vX.Y.Z` and push the tag.
 

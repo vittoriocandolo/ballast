@@ -3,8 +3,8 @@
 
 """Regenerate the figures, the example sounds and the preset gallery in docs/, with ballast itself.
 
-    uv run python docs/build.py          # write them
-    uv run python docs/build.py --check  # list what is out of date, and fail if any is
+    uv run python -m docs.build          # write them
+    uv run python -m docs.build --check  # list what is out of date, and fail if any is
 
 Every figure is drawn from the code in this repository, as SVG that follows the reader's light or dark theme. Every
 sound is rendered and exported as `ballast render` would, and docs/presets.md is written from the shipped presets, so
