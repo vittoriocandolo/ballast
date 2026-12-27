@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 
+from hatch_build import ReadmeHook
 from tools import readme
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -65,13 +66,31 @@ def test_the_patch_reference_shows_the_tight_preset_as_it_ships(tight_text: str)
 
 
 def test_the_readme_on_pypi_links_into_the_repository_at_the_release(read_pyproject: dict[str, Any]) -> None:
-    """Make the README's links absolute as the build does: pages in the repository, media raw, all at the tag."""
-    repository = read_pyproject["project"]["urls"]["Repository"]
-    text = readme.absolute((ROOT / "README.md").read_text(encoding="utf-8"), repository, "v1.2.3")
-    found = LINK.findall(text)
-    assert found
+    """Fill the package's readme as the build does, and find its links absolute, at the tag, each to a file there is."""
+    project = read_pyproject["project"]
+    metadata: dict[str, Any] = {"urls": project["urls"], "version": project["version"]}
+    ReadmeHook(str(ROOT), {}).update(metadata)
+    assert metadata["readme"]["content-type"] == "text/markdown"
+    repository, tag = project["urls"]["Repository"], f"v{project['version']}"
+    page = f"{repository}/blob/{tag}/"
+    raw = f"{repository.replace('https://github.com/', 'https://raw.githubusercontent.com/')}/{tag}/"
+    found = LINK.findall(metadata["readme"]["text"])
     assert all(t.startswith(("https://", "#")) for t in found)
-    raw = repository.replace("https://github.com/", "https://raw.githubusercontent.com/")
-    assert f"]({raw}/v1.2.3/docs/figures/presets.svg)" in text
-    assert f"]({repository}/blob/v1.2.3/docs/guide.md)" in text
-    assert all(url.startswith(repository) for url in read_pyproject["project"]["urls"].values())
+    pages = [t.removeprefix(page).partition("#")[0] for t in found if t.startswith(page)]
+    media = [t.removeprefix(raw) for t in found if t.startswith(raw)]
+    assert "docs/guide.md" in pages
+    assert any(t.startswith("docs/figures/") for t in media)
+    assert not [t for t in pages + media if not (ROOT / t).exists()]
+    assert not [t for t in pages if t.endswith(readme.MEDIA)]
+    assert all(url.startswith(repository) for url in project["urls"].values())
+
+
+def test_a_readmes_web_links_and_anchors_stay_as_they_are() -> None:
+    """Point pages at the repository and media at the raw files, and leave web addresses and anchors alone."""
+    text = "[guide](docs/guide.md) ![fig](docs/figures/a.svg) [a sound](docs/audio/a.wav)"
+    alone = "[the web](https://example.org/x.md) [here](#install) <mailto:someone@example.org>"
+    assert readme.absolute(f"{text} {alone}", "https://github.com/someone/drum", "v1.2.3") == (
+        "[guide](https://github.com/someone/drum/blob/v1.2.3/docs/guide.md) "
+        "![fig](https://raw.githubusercontent.com/someone/drum/v1.2.3/docs/figures/a.svg) "
+        f"[a sound](https://raw.githubusercontent.com/someone/drum/v1.2.3/docs/audio/a.wav) {alone}"
+    )

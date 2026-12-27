@@ -26,7 +26,7 @@ jobs:
       - run: uv run --locked ruff format --check
       - run: uv run --locked typos
       - run: git ls-files -z '*.md' | xargs -0 uv run --locked mdformat --check
-      - run: uv run --locked python docs/build.py --check
+      - run: uv run --locked python -m docs.build --check
       - run: uv run --locked zizmor --persona auditor .
         env:
           GH_TOKEN: ${{ github.token }}

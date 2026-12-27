@@ -1,13 +1,13 @@
 # User guide
 
-- [A session](#a-session)
+- [The workflow](#the-workflow)
 - [Commands](#commands)
 - [Rendering for DAWs and samplers](#rendering-for-daws-and-samplers)
 - [Audition](#audition)
 - [Designing a kick](#designing-a-kick)
 - [Python API](#python-api)
 
-## A session
+## The workflow
 
 Start from the preset closest to what you want, tuned to the key of your track:
 

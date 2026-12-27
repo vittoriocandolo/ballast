@@ -3,8 +3,8 @@
 
 """Record samples of every preset, the references that tests/test_references.py holds every platform to.
 
-    uv run python tools/references.py            # compare with the stored references
-    uv run python tools/references.py --force    # store new ones, after a deliberate change to the sound
+    uv run python -m tools.references            # compare with the stored references
+    uv run python -m tools.references --force    # store new ones, after a deliberate change to the sound
 
 Each preset renders at both base rates, and keeps 512 of its float32 samples: the first 128, where the attack lives, and
 384 spread evenly over the rest. Across platforms, rounding may move them by far less than the tolerance, a millionth of

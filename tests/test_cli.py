@@ -426,6 +426,15 @@ def test_multisample_reports_a_folder_it_cannot_make(run: Run, tmp_path: Path) -
     assert err.startswith("set: ")
 
 
+def test_what_is_printed_is_utf_8_on_every_console(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Print a patch as UTF-8 with plain newlines, on the code page and CRLF of a Windows redirect."""
+    printed = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(printed, encoding="cp1252", newline="\r\n"))
+    assert main(["init", "tight"]) == 0
+    sys.stdout.flush()
+    assert printed.getvalue() == cli.PRESET_DIR.joinpath("tight.toml").read_bytes()
+
+
 def test_any_standard_output_will_do(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """Print a patch to a standard output that is not a TextIOWrapper, as when another program embeds Ballast."""
     monkeypatch.chdir(tmp_path)
