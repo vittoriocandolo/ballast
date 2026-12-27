@@ -330,7 +330,7 @@ class Panel:
     @staticmethod
     def _unit(v: ArrayLike, axis: Axis) -> NDArray[np.float64]:
         a, b, log = axis
-        u = np.asarray(v, dtype=float)
+        u: NDArray[np.float64] = np.asarray(v, dtype=float)
         if log:
             return (np.log10(u) - math.log10(a)) / (math.log10(b) - math.log10(a))
         return (u - a) / (b - a)
