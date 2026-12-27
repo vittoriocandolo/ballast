@@ -136,7 +136,8 @@ class Tanh:
         g_a = ua * ua / 2 - ua * LOG2 + li_a / 2  # G(ua)
         g_b = ub * ub / 2 + ub * LOG2 + li_b / 2  # G(-ub), which is -G(ub), where b is negative
         crossing = -g_b - g_a - step * (ua - LOG2 + tail_a)
-        return sign * np.where(ub >= 0, same, crossing) / (self.alpha * self.alpha * self.norm)
+        out: Floats = sign * np.where(ub >= 0, same, crossing) / (self.alpha * self.alpha * self.norm)
+        return out
 
 
 class Even:

@@ -76,4 +76,5 @@ def dither(seed: int, count: int) -> NDArray[np.float64]:
     prefix-stable, like the noise.
     """
     u = np.frombuffer(_shake(DITHER_KEY, seed, 8 * count), dtype="<u4").reshape(count, 2).astype(float) * 2.0**-32
-    return u[:, 0] - u[:, 1]
+    out: NDArray[np.float64] = u[:, 0] - u[:, 1]
+    return out
