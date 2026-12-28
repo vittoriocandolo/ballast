@@ -1487,7 +1487,7 @@ def figure_low_cut() -> str:
     return svg(fit(magnitude, 1), "The low cut", subtitle, "".join(body), description)
 
 
-STOPBAND_DB = 110.0  # the decimators' specification, as tools/decimators.py designs them
+STOPBAND_DB = 110.0  # the decimators' specification, as tools/design_decimator.py designs them
 
 
 def response(base: int, n: int = 1 << 20) -> tuple[NDArray[np.float64], NDArray[np.float64]]:

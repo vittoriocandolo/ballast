@@ -351,7 +351,7 @@ within 0.0000001 dB of the setting. Everything below the knee keeps its level, s
 Each family has one minimum-phase FIR, frozen and shipped as data with a SHA-256 checksum that Ballast verifies before
 use, so the filter cannot drift with SciPy versions. Both pass 0–20 kHz within ±0.000014 dB, attenuate everything from
 half the base rate up by at least 116.4 dB, and have taps that sum to exactly 1. Minimum phase puts all the ringing
-after the transient, none before it. `tools/decimators.py` records how they were designed: a Kaiser linear-phase
+after the transient, none before it. `tools/design_decimator.py` records how they were designed: a Kaiser linear-phase
 prototype, made minimum phase by the homomorphic method.
 
 ![Magnitude response of both decimators: flat to 20 kHz, at least 110 dB down from half the base rate, with the passband ripple in detail](figures/decimator.svg)

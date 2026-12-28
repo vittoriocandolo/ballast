@@ -25,8 +25,8 @@ if TYPE_CHECKING:
 
 OVERSAMPLING = 32  # the internal rate F is 32 × the base rate
 FAMILY = {44100: 44100, 88200: 44100, 176400: 44100, 48000: 48000, 96000: 48000, 192000: 48000}
-# Designed by tools/decimators.py: flat to 0.001 dB up to 20 kHz, at least 110 dB down from base/2, taps summing to
-# exactly 1.
+# Designed by tools/design_decimator.py: flat to 0.001 dB up to 20 kHz, at least 110 dB down from base/2, taps summing
+# to exactly 1.
 DECIMATORS = {
     44100: ("decimator-44100x32.f64", "f74810b0e955e0aada486f9f064b82435ea11a64e155afd2905c29d99e662efd"),
     48000: ("decimator-48000x32.f64", "229115e8e64a113a77c5c008c7cd2272c87431cd9b682007de8b21b47d24b41d"),

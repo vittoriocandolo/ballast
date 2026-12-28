@@ -90,8 +90,11 @@ repository at the release's tag (`hatch_build.py`).
 
 ## Frozen filters
 
-The decimators ship as data in `src/ballast_synth/data`, checked by SHA-256. `uv run python -m tools.decimators` shows
-how they were designed, and whether a design with the current SciPy still matches them. `--force` replaces them, which
+The decimators ship as data in `src/ballast_synth/data`, checked by SHA-256.
+`uv run python -m tools.design_decimator --check` designs them again with the current NumPy and SciPy and checks that
+each design is the shipped filter: the same length, and the same passband and stopband to 10⁻⁴ dB. The taps themselves
+differ by about 10⁻¹¹ between library versions, since the minimum-phase method takes the logarithm of a spectrum 116 dB
+down; the shipped data, not a fresh design, is what renders use. Without `--check` it replaces the shipped data, which
 changes every render.
 
 ## Releasing
