@@ -795,6 +795,15 @@ def read_text(path: str | os.PathLike[str]) -> str:
     return raw.decode("utf-16" if raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)) else "utf-8-sig")
 
 
+def load(path: str | os.PathLike[str]) -> Patch:
+    """Read a patch from a TOML file, in UTF-8 or UTF-16."""
+    try:
+        text = read_text(path)
+    except UnicodeDecodeError:
+        raise PatchError(["not UTF-8 or UTF-16 text"]) from None
+    return loads(text)
+
+
 def dumps(p: Patch) -> str:
     """Format the complete patch as canonical TOML; loads(dumps(p)) == p exactly."""
     lines = [f"schema = {SCHEMA}", f"seed = {p.seed}"]

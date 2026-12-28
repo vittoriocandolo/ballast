@@ -452,8 +452,7 @@ The modules are importable for scripting renders:
 ```python
 from ballast_synth import patch, render, tuning
 
-text = patch.read_text("kick.toml")  # UTF-8, or UTF-16 with a BOM
-kick = patch.loads(text)  # raises patch.PatchError, with .problems
+kick = patch.load("kick.toml")  # UTF-8, or UTF-16 with a BOM; raises patch.PatchError, with .problems
 kick = patch.edit(kick, "body.tune_hz", tuning.parse_tune("G1"))
 audio, report = render.render(kick, 24)  # float32 at kick.output.sample_rate
 print(report)
