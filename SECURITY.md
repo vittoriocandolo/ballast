@@ -10,4 +10,4 @@ than in a public issue.
 vulnerability reporting: the repository's Security tab, "Report a vulnerability"). Say what you found, how to see it,
 and what it could do. You will get an answer within a week.
 
-Only the latest release is looked after.
+Only the latest version, on `main`, is looked after.
