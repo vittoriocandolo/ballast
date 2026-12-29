@@ -56,18 +56,18 @@ uv run --group fuzz python fuzz/wav.py -max_total_time=120
 - **Correct, simple, minimal, elegant, in that order.** A change that makes the code shorter but less obviously correct
   is not an improvement.
 - **Renders stay bit for bit the same.** On one platform with the same NumPy and SciPy, a change to any rendered sample
-  changes the sound of existing patches. It needs a reason, a changelog entry, a new version and new references
-  (`uv run python -m tools.references --force`). Across platforms and library versions, samples may differ by rounding,
-  which is no change: the references allow a millionth of full scale.
+  changes the sound of existing patches. It needs a reason, a changelog entry, a new version and new golden renders
+  (`uv run python -m tools.golden`). Across platforms and library versions, samples may differ by rounding, which is no
+  change: the golden renders allow a millionth of full scale.
 - **Patches have no defaults.** A new field means a new schema version, and older schemas keep rendering exactly as
   before.
 - **Seeds and names are forever.** The keys that seed the noise, the dither, the room, the variations and the repeats,
   `ballast/noise/v1`, `ballast/dither/v1`, `ballast/room/v1`, `ballast/vary/v1` and `ballast/play/v1`, and the WAV chunk
   `blst` never change: a new behaviour takes a new key.
 - **Every behaviour has a test,** written as a property that holds on every platform, such as "rendering in blocks never
-  changes a sample", rather than as a stored hash of a render, which rounding would break. The one stored reference,
-  samples of every preset, allows for rounding. Coverage checks that the tests run every line and every branch; code no
-  test can reach is removed, not excluded.
+  changes a sample", rather than as a stored hash of a render, which rounding would break. The golden renders, samples
+  of every preset, allow for rounding. Coverage checks that the tests run every line and every branch; code no test can
+  reach is removed, not excluded.
 - **Errors say where and what.** They name the file or the field path, and the problem.
 - **NumPy and SciPy are the only dependencies,** and `sounddevice` only for audition.
 - **Every check stays on.** Fix what a linter finds instead of silencing it. The one exception is `assert` in tests,

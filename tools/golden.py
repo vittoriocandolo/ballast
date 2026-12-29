@@ -1,10 +1,11 @@
 # Copyright (C) 2026 Vittorio Candolo
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Record samples of every preset, the references that tests/test_references.py holds every platform to.
+"""Write the golden renders that tests/test_golden.py compares against (docs/design.md: Reproducibility).
 
-    uv run python -m tools.references            # compare with the stored references
-    uv run python -m tools.references --force    # store new ones, after a deliberate change to the sound
+Regenerate them only for a deliberate change to the sound, and say so in the commit.
+
+    uv run python -m tools.golden
 
 Each preset renders at both base rates, and keeps 512 of its float32 samples: the first 128, where the attack lives, and
 384 spread evenly over the rest. Across platforms, rounding may move them by far less than the tolerance, a millionth of
@@ -13,6 +14,7 @@ full scale; a change to the sound moves them by more.
 
 from __future__ import annotations
 
+import argparse
 import base64
 import json
 import sys
@@ -25,9 +27,11 @@ from ballast_synth import patch, render
 from ballast_synth.cli import PRESET_DIR, PRESETS
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from numpy.typing import NDArray
 
-STORE = Path(__file__).resolve().parent.parent / "tests" / "references.json"
+STORE = Path(__file__).resolve().parent.parent / "tests" / "golden.json"
 RATES = (44100, 48000)  # one rate of each family
 HEAD, SPREAD = 128, 384  # the samples kept from the start, and spread over the rest
 TOLERANCE = 1e-6  # how far a sample may move across platforms, of full scale
@@ -38,7 +42,7 @@ def picks(size: int) -> NDArray[np.intp]:
     return np.concatenate((np.arange(HEAD), np.linspace(HEAD, size - 1, SPREAD).round().astype(np.intp)))
 
 
-def references() -> dict[str, NDArray[np.float32]]:
+def golden() -> dict[str, NDArray[np.float32]]:
     """Render every preset at both base rates, and keep its samples, by "preset@rate"."""
     out = {}
     for name in PRESETS:
@@ -50,29 +54,20 @@ def references() -> dict[str, NDArray[np.float32]]:
 
 
 def stored() -> dict[str, NDArray[np.float32]]:
-    """Read the stored references."""
+    """Read the stored golden renders."""
     raw = json.loads(STORE.read_text(encoding="utf-8"))
     return {key: np.frombuffer(base64.b64decode(text), dtype="<f4") for key, text in raw.items()}
 
 
-def main() -> None:
-    """Compare the references with the stored ones, or store them with --force."""
-    now = references()
-    if "--force" in sys.argv[1:]:
-        text = {key: base64.b64encode(samples.astype("<f4").tobytes()).decode("ascii") for key, samples in now.items()}
-        STORE.write_text(json.dumps(text, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-        sys.stdout.write(f"stored {len(now)} references in {STORE.name}\n")
-        return
-    then = stored()
-    worst = (
-        max(float(np.max(np.abs(now[key].astype(float) - then[key]))) for key in now)
-        if now.keys() == then.keys()
-        else np.inf
-    )
-    sys.stdout.write(f"{len(now)} references, worst difference {worst:.3g} of full scale (tolerance {TOLERANCE:g})\n")
-    if worst > TOLERANCE:
-        sys.exit(1)
+def main(argv: Sequence[str] | None = None) -> int:
+    """Render every preset's golden samples and write them over the stored ones."""
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args(argv)
+    now = golden()
+    text = {key: base64.b64encode(samples.astype("<f4").tobytes()).decode("ascii") for key, samples in now.items()}
+    STORE.write_text(json.dumps(text, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    sys.stdout.write(f"wrote {len(now)} golden renders to {STORE.name}\n")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
