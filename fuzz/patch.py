@@ -18,7 +18,7 @@ from pathlib import Path
 import atheris
 
 with atheris.instrument_imports():
-    from ballast_synth.patch import PatchError, dumps, loads, read_text
+    from ballast_synth.patch import PatchError, dumps, load, loads
 
 FILE = Path(tempfile.mkdtemp()) / "patch.toml"
 
@@ -27,8 +27,8 @@ def test_one(data: bytes) -> None:
     """Read one input as a patch file."""
     FILE.write_bytes(data)
     try:
-        patch = loads(read_text(FILE))
-    except (PatchError, UnicodeDecodeError):  # refused, with the reason the command line prints
+        patch = load(FILE)
+    except PatchError:  # refused, with the reason the command line prints
         return
     assert loads(dumps(patch)) == patch
 

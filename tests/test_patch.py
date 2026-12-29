@@ -291,6 +291,7 @@ def test_read_text_accepts_utf8_and_utf16_with_a_bom(
     path = tmp_path / "kick.toml"
     path.write_bytes(encode(tight_text))
     assert patch.read_text(path) == tight_text
+    assert patch.load(path) == patch.loads(tight_text)
 
 
 def test_read_text_refuses_other_encodings(tmp_path: Path, tight_text: str) -> None:
@@ -299,6 +300,8 @@ def test_read_text_refuses_other_encodings(tmp_path: Path, tight_text: str) -> N
     path.write_bytes(tight_text.replace("…", "\xe9").encode("latin-1"))
     with pytest.raises(UnicodeDecodeError):
         patch.read_text(path)
+    with pytest.raises(patch.PatchError, match="not UTF-8 or UTF-16 text"):
+        patch.load(path)
 
 
 def test_edit_validates_like_any_patch(tight: patch.Patch) -> None:
