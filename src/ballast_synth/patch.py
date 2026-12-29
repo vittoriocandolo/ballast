@@ -46,6 +46,9 @@ BODY_HZ = (10.0, 20000.0)  # where the body's frequency must lie at every pitch 
 ROOM_TAIL = 1.5  # a room rings for this many times its decay: until it has fallen 90 dB
 CUTOFF_HZ = (20.0, 20000.0)  # where the low-pass cutoff must lie, at every sweep knot too
 TONE_HZ = (20.0, 20000.0)  # where the attack tone's frequency must lie, at every pitch knot too
+BRIGHT_HZ = (50.0, 20000.0)  # where the body's brightness must lie, when it has any
+PART_LEVEL_DB = (-60.0, 24.0)  # where a part's level must lie, unless it is silent
+MAX_DRIVE_DB = 48.0
 
 
 class PatchError(ValueError):
@@ -412,9 +415,9 @@ class Body:
     """The tonal body: a sine, or a saw that fades above bright_hz, a second harmonic and modes, swept by the pitch."""
 
     tune_hz: float = number(20.0, 1000.0)
-    level_db: float = number(-60.0, 24.0, off=-math.inf)
+    level_db: float = number(*PART_LEVEL_DB, off=-math.inf)
     h2: float = number(0.0, 0.5, "second harmonic, 0 … 0.5")
-    bright_hz: float = number(50.0, 20000.0, "harmonics fade above; 0 = sine", off=0.0)
+    bright_hz: float = number(*BRIGHT_HZ, "harmonics fade above; 0 = sine", off=0.0)
     phase_deg: float = number(0.0, 360.0, below=True)
     phase_ref: str = choice(("onset", "tail"), '"onset" | "tail"')
     pitch: tuple[tuple[float, float], ...] = knots(
@@ -443,7 +446,7 @@ class Body:
 class Attack:
     """The attack: a tone with its own pitch curve, and seeded band-limited noise, under a short amplitude shape."""
 
-    level_db: float = number(-60.0, 24.0, off=-math.inf)
+    level_db: float = number(*PART_LEVEL_DB, off=-math.inf)
     tone_hz: float = number(*TONE_HZ)
     pitch: tuple[tuple[float, float], ...] = knots(
         "ratio",
@@ -461,7 +464,7 @@ class Attack:
 class Drive:
     """The saturator: its small-signal gain, its even harmonics, and its blend with the undriven signal."""
 
-    db: float = number(0.0, 48.0, "small-signal gain; 0 = bypass")
+    db: float = number(0.0, MAX_DRIVE_DB, "small-signal gain; 0 = bypass")
     asymmetry: float = number(0.0, 1.0, "even harmonics, 0 … 1")
     mix: float = number(0.0, 1.0, "0 = dry … 1 = driven")
 
@@ -512,7 +515,7 @@ class Output:
 class Sub:
     """A clean sub after the drive: the sine at tune_hz that the body's tail meets, under its own amplitude shape."""
 
-    level_db: float = number(-60.0, 24.0, off=-math.inf)
+    level_db: float = number(*PART_LEVEL_DB, off=-math.inf)
     amp: tuple[tuple[float, float], ...] = knots("gain", (3, 32), MAX_BODY_MS, _shape)
 
 
@@ -554,7 +557,7 @@ class Play:
 class Transient:
     """A sampled transient, layered with the attack: its level, start, pitch and polarity, and its samples."""
 
-    level_db: float = number(-60.0, 24.0, "its peak", off=-math.inf)
+    level_db: float = number(*PART_LEVEL_DB, "its peak", off=-math.inf)
     start_ms: float = number(0.0, MAX_ATTACK_MS, "after the trigger")
     pitch: float = number(0.25, 4.0, "playback ratio, 0.25 … 4")
     polarity: int = choice((1, -1))

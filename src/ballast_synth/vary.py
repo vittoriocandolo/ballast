@@ -32,8 +32,11 @@ from typing import TYPE_CHECKING
 
 from .patch import (
     BODY_HZ,
+    BRIGHT_HZ,
     CURVES,
     MAX_BODY_MS,
+    MAX_DRIVE_DB,
+    PART_LEVEL_DB,
     SECTIONS,
     TONE_HZ,
     Patch,
@@ -136,7 +139,7 @@ def vary(p: Patch, seed: int, number: int) -> tuple[Patch, list[str]]:
     if math.isfinite(a.level_db):
         level = _inside(
             a.level_db + CLICK_DB * u["click"],
-            (-60.0, 24.0),
+            PART_LEVEL_DB,
             1,
             a.level_db,
             lambda v: _holds(p, lambda: edit(p, "attack.level_db", v)),
@@ -158,11 +161,12 @@ def vary(p: Patch, seed: int, number: int) -> tuple[Patch, list[str]]:
     p = edit(p, "attack.tone_hz", tone)
     done.append(f"tone ×{tone / a.tone_hz:.3g}")
     before = p.drive.db
-    drive = round(min(max(before + DRIVE_DB * u["drive"], 0.0), 48.0), 1)
+    drive = round(min(max(before + DRIVE_DB * u["drive"], 0.0), MAX_DRIVE_DB), 1)
     p = edit(p, "drive.db", drive)
     done.append(f"drive {drive - before:+.1f} dB")
     if b.bright_hz != 0.0:
-        bright = float(round(min(max(b.bright_hz * 2.0 ** (BRIGHT * u["bright"]), 50.0), 20000.0)))
+        moved = b.bright_hz * 2.0 ** (BRIGHT * u["bright"])
+        bright = float(round(min(max(moved, BRIGHT_HZ[0]), BRIGHT_HZ[1])))
         p = edit(p, "body.bright_hz", bright)
         done.append(f"bright ×{bright / b.bright_hz:.3g}")
     return p, done
